@@ -87,9 +87,9 @@ svg text { fill: var(--muted); font-size: 10px; }
 
 // ---------- trackers and default weekly targets ----------
 const TRACKERS = [
-  { id: 'sleep',   name: 'Sleep',          icon: '🌙', type: 'scale',   color: '#7b2ff7', labels: ['Awful', 'Bad', 'OK', 'Good', 'Great'] },
+  { id: 'sleep',   name: 'Sleep',          icon: '🌙', type: 'scale',   color: '#7b2ff7', labels: ['No sleep', 'Awful', 'Bad', 'OK', 'Good', 'Great'] },
   { id: 'pills',   name: 'Sleeping pills', icon: '💊', type: 'count',   color: '#e6194b', quick: [0, 0.5, 1, 1.5, 2, 3] },
-  { id: 'workout', name: 'Workout',        icon: '💪', type: 'minutes', color: '#0066ff', tags: ['Strength', 'Cardio', 'Mobility'], goal: true },
+  { id: 'workout', name: 'Workout',        icon: '💪', type: 'minutes', color: '#0066ff', tags: ['Strength', 'Cardio', 'Mobility'], goal: true, zero: true },
   // the ids timba and mambo stay, so the entries made before the renaming keep counting
   { id: 'timba',   name: 'Salsa',          icon: '💃', type: 'minutes', color: '#ff8c00', tags: ['Social', 'Festival', 'Practice'], goal: true, dance: true, zero: true },
   { id: 'mambo',   name: 'Salsa classes',  icon: '🕺', type: 'minutes', color: '#ff1f8f', tags: [], goal: true, dance: true, zero: true },
@@ -109,7 +109,7 @@ const LISTS = {
   mambo:      { name: 'Moves from classes', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
   milestones: { name: 'Milestones',  steps: ['To do', 'Working on it', 'Done'],    colors: ['#6b7180', '#ff8c00', '#00b140'] },
 };
-const SLEEP_COLORS = ['#e6194b', '#ff8c00', '#ffd400', '#7ed957', '#00b140'];
+const SLEEP_COLORS = ['#7a0019', '#e6194b', '#ff8c00', '#ffd400', '#7ed957', '#00b140'];  // sleep 0 (no sleep) to 5
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -172,7 +172,7 @@ const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (
 function cellColor(k, id) {
   const v = entry(k, id), t = T[id];
   if (v === undefined) return null;
-  if (t.type === 'scale') return SLEEP_COLORS[v - 1];
+  if (t.type === 'scale') return SLEEP_COLORS[v];
   if (t.type === 'count') return v === 0 ? '#9be7b0' : shade(t.color, Math.min(1, 0.35 + v * 0.3));
   if (t.type === 'minutes') return v.min > 0 ? shade(t.color, Math.min(1, 0.35 + v.min / 180)) : v.min === 0 ? NO_FOOD : null;
   if (t.type === 'food') return foodScore(v) ? shade(t.color, 0.25 + 0.75 * foodScore(v) / 4) : NO_FOOD;
@@ -226,8 +226,8 @@ function trackerCard(t) {
   const v = entry(day, t.id);
   let body = '', sub = '';
   if (t.type === 'scale') {
-    sub = 'last night' + (v ? ' · ' + t.labels[v - 1] : '');
-    body = `<div class="chips">${[1, 2, 3, 4, 5].map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${SLEEP_COLORS[n - 1]}" data-act="set" data-id="${t.id}" data-v="${n}">${n}</button>`).join('')}</div>`;
+    sub = 'last night' + (v !== undefined ? ' · ' + t.labels[v] : '');
+    body = `<div class="chips">${[0, 1, 2, 3, 4, 5].map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${SLEEP_COLORS[n]}" data-act="set" data-id="${t.id}" data-v="${n}">${n}</button>`).join('')}</div>`;
   } else if (t.type === 'count') {
     sub = 'last night';
     body = `<div class="chips">${t.quick.map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${t.color}" data-act="set" data-id="${t.id}" data-v="${n}">${n === 0.5 ? '½' : n === 1.5 ? '1½' : n}</button>`).join('')}</div>`;
@@ -262,8 +262,8 @@ function viewWeek() {
       <div class="week-dots">${p.keys.map((k, i) => `<div style="${cellColor(k, t.id) ? `background:${cellColor(k, t.id)};color:#fff` : ''}">${WEEKDAYS[i]}</div>`).join('')}</div></div>`;
   }
   const keys = [...Array(7)].map((_, i) => keyOf(addDays(start, i)));
-  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v), pills = keys.map(k => entry(k, 'pills')).filter(v => v !== undefined);
-  h += `<div class="stats"><div class="stat"><b>${sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–'}</b><span class="muted">🌙 average sleep (1–5)</span></div>
+  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v !== undefined), pills = keys.map(k => entry(k, 'pills')).filter(v => v !== undefined);
+  h += `<div class="stats"><div class="stat"><b>${sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–'}</b><span class="muted">🌙 average sleep (0–5)</span></div>
     <div class="stat"><b>${pills.filter(v => v > 0).length}</b><span class="muted">💊 nights with a pill</span></div></div>`;
   return h;
 }
@@ -290,7 +290,7 @@ function viewMonth() {
 }
 function legendItems() {
   return `<span>⭐ overall</span>` + TRACKERS.map(t => `<span>${t.icon} ${t.name}</span>`).join('') +
-    `<span>🌙 ${SLEEP_COLORS.map(c => `<i style="background:${c}"></i>`).join('')} 1→5</span>`;
+    `<span>🌙 ${SLEEP_COLORS.map(c => `<i style="background:${c}"></i>`).join('')} 0→5</span>`;
 }
 
 // ---------- Year: 12 x 31 grid for one tracker ----------
@@ -326,7 +326,7 @@ function statsFor(keys) {
   const count = id => keys.filter(k => done(k, id)).length;
   const danced = keys.filter(k => done(k, 'timba') || done(k, 'mambo')).length;
   const hours = id => (keys.reduce((s, k) => s + minutes(k, id), 0) / 60).toFixed(1);
-  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v);
+  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v !== undefined);
   const pill = keys.filter(k => entry(k, 'pills') > 0).length;
   const stat = (b, lab) => `<div class="stat"><b>${b}</b><span class="muted">${lab}</span></div>`;
   return `<h2>In this period</h2><div class="stats">
@@ -335,14 +335,14 @@ function statsFor(keys) {
     ${stat(hours('french') + ' h', '🥐 French')}
     ${stat(hours('spanish') + ' h', '💬 Spanish')}
     ${stat(count('food'), '🥦 days with vegetables and fruit')}
-    ${stat(sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–', '🌙 average sleep (1–5)')}
+    ${stat(sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–', '🌙 average sleep (0–5)')}
     ${stat(pill, '💊 nights with a pill')}
     ${stat(sleepSplit(keys), '🌙 sleep with pill / without')}
   </div>`;
 }
 function sleepSplit(keys) {
   const w = [], wo = [];
-  for (const k of keys) { const s = entry(k, 'sleep'), p = entry(k, 'pills'); if (s && p !== undefined) (p > 0 ? w : wo).push(s); }
+  for (const k of keys) { const s = entry(k, 'sleep'), p = entry(k, 'pills'); if (s !== undefined && p !== undefined) (p > 0 ? w : wo).push(s); }
   const avg = a => a.length ? (a.reduce((x, y) => x + y) / a.length).toFixed(1) : '–';
   return `${avg(w)} / ${avg(wo)}`;
 }
@@ -351,23 +351,23 @@ function sleepChart(y) {
   const W = 340, H = 150, L = 24, R = 24, B = 18, Tp = 10, cw = (W - L - R) / 12;
   const months = [...Array(12)].map((_, m) => {
     const ks = [...Array(daysIn(y, m))].map((_, d) => `${y}-${pad(m + 1)}-${pad(d + 1)}`);
-    const sl = ks.map(k => entry(k, 'sleep')).filter(v => v);
+    const sl = ks.map(k => entry(k, 'sleep')).filter(v => v !== undefined);
     return { pills: ks.filter(k => entry(k, 'pills') > 0).length, sleep: sl.length ? sl.reduce((a, b) => a + b) / sl.length : null };
   });
-  const yP = v => H - B - (H - B - Tp) * v / 31, yS = v => H - B - (H - B - Tp) * (v - 1) / 4;
+  const yP = v => H - B - (H - B - Tp) * v / 31, yS = v => H - B - (H - B - Tp) * v / 5;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sleep and pills per month">`;
-  s += `<text x="0" y="${yP(31) + 4}">31</text><text x="0" y="${H - B}">0</text><text x="${W - 14}" y="${yS(5) + 4}">5</text><text x="${W - 14}" y="${yS(1)}">1</text>`;
+  s += `<text x="0" y="${yP(31) + 4}">31</text><text x="0" y="${H - B}">0</text><text x="${W - 14}" y="${yS(5) + 4}">5</text><text x="${W - 14}" y="${yS(0)}">0</text>`;
   months.forEach((o, m) => {
     const x = L + m * cw;
     if (o.pills) s += `<rect x="${x + cw * 0.2}" y="${yP(o.pills)}" width="${cw * 0.6}" height="${H - B - yP(o.pills)}" rx="2" fill="#e6194b" opacity=".8"/>`;
     s += `<text x="${x + cw / 2}" y="${H - 4}" text-anchor="middle">${MONTHS[m][0]}</text>`;
   });
-  const pts = months.map((o, m) => o.sleep ? `${L + m * cw + cw / 2},${yS(o.sleep)}` : null);
+  const pts = months.map((o, m) => o.sleep !== null ? `${L + m * cw + cw / 2},${yS(o.sleep)}` : null);
   let seg = []; const segs = [];
   pts.forEach(p => { if (p) seg.push(p); else if (seg.length) { segs.push(seg); seg = []; } }); if (seg.length) segs.push(seg);
   segs.forEach(sg => { s += `<polyline points="${sg.join(' ')}" fill="none" stroke="#7b2ff7" stroke-width="2.5"/>`; sg.forEach(p => { const [cx, cy] = p.split(','); s += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#7b2ff7"/>`; }); });
   s += `</svg>`;
-  return `<h2>Sleep and pills per month</h2><div class="card">${s}<div class="legend"><span><i style="background:#e6194b"></i>nights with a pill (left)</span><span><i style="background:#7b2ff7"></i>average sleep 1–5 (right)</span></div></div>`;
+  return `<h2>Sleep and pills per month</h2><div class="card">${s}<div class="legend"><span><i style="background:#e6194b"></i>nights with a pill (left)</span><span><i style="background:#7b2ff7"></i>average sleep 0–5 (right)</span></div></div>`;
 }
 
 // ---------- Lists ----------
