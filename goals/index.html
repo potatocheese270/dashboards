@@ -89,13 +89,13 @@ svg text { fill: var(--muted); font-size: 10px; }
 const TRACKERS = [
   { id: 'sleep',   name: 'Sleep',          icon: '🌙', type: 'scale',   color: '#7b2ff7', labels: ['No sleep', 'Awful', 'Bad', 'OK', 'Good', 'Great'] },
   { id: 'pills',   name: 'Sleeping pills', icon: '💊', type: 'count',   color: '#e6194b', quick: [0, 0.5, 1, 1.5, 2, 3] },
+  { id: 'food',    name: 'Healthy food',   icon: '🥦', type: 'food',    plainHead: true,    color: '#00b140', parts: [['veg', '🥦 Vegetables'], ['fruit', '🍎 Fruits']], goal: true },
   { id: 'workout', name: 'Workout',        icon: '💪', type: 'minutes', color: '#0066ff', tags: ['Strength', 'Cardio', 'Mobility'], goal: true, zero: true },
   // the ids timba and mambo stay, so the entries made before the renaming keep counting
   { id: 'timba',   name: 'Salsa',          icon: '💃', type: 'minutes', color: '#ff8c00', tags: ['Social', 'Festival', 'Practice'], goal: true, dance: true, zero: true },
   { id: 'mambo',   name: 'Salsa classes',  icon: '🕺', type: 'minutes', color: '#ff1f8f', tags: [], goal: true, dance: true, zero: true },
   { id: 'french',  name: 'French',         icon: '🥐', type: 'minutes', color: '#00a8e8', tags: ['App', 'Grammar', 'Listening', 'Speaking'], goal: true, zero: true },
   { id: 'spanish', name: 'Spanish',        icon: '💬', type: 'minutes', color: '#ffb800', tags: ['Speaking', 'Writing', 'Reading', 'Listening'], goal: true, note: 'Mistakes I made…', zero: true },
-  { id: 'food',    name: 'Healthy food',   icon: '🥦', type: 'food',    plainHead: true,    color: '#00b140', parts: [['veg', '🥦 Vegetables'], ['fruit', '🍎 Fruits']], goal: true },
 ];
 const T = Object.fromEntries(TRACKERS.map(t => [t.id, t]));
 const MIN_STEPS = [30, 60, 120, 180, 240];  // trackers with zero: true also get a 0 button (logged as 0, not empty)
