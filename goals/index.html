@@ -90,21 +90,23 @@ const TRACKERS = [
   { id: 'sleep',   name: 'Sleep',          icon: '🌙', type: 'scale',   color: '#7b2ff7', labels: ['Awful', 'Bad', 'OK', 'Good', 'Great'] },
   { id: 'pills',   name: 'Sleeping pills', icon: '💊', type: 'count',   color: '#e6194b', quick: [0, 0.5, 1, 1.5, 2, 3] },
   { id: 'workout', name: 'Workout',        icon: '💪', type: 'minutes', color: '#0066ff', tags: ['Strength', 'Cardio', 'Mobility'], goal: true },
-  { id: 'timba',   name: 'Timba',          icon: '💃', type: 'minutes', color: '#ff8c00', tags: ['Class', 'Social', 'Practice'], goal: true, dance: true },
-  { id: 'mambo',   name: 'Mambo',          icon: '🕺', type: 'minutes', color: '#ff1f8f', tags: ['Class', 'Social', 'Practice'], goal: true, dance: true },
+  // the ids timba and mambo stay, so the entries made before the renaming keep counting
+  { id: 'timba',   name: 'Salsa',          icon: '💃', type: 'minutes', color: '#ff8c00', tags: ['Social', 'Festival', 'Practice'], goal: true, dance: true },
+  { id: 'mambo',   name: 'Salsa classes',  icon: '🕺', type: 'minutes', color: '#ff1f8f', tags: [], goal: true, dance: true },
   { id: 'french',  name: 'French',         icon: '🥐', type: 'minutes', color: '#00a8e8', tags: ['App', 'Grammar', 'Listening', 'Speaking'], goal: true },
   { id: 'spanish', name: 'Spanish',        icon: '💬', type: 'minutes', color: '#ffb800', tags: ['Speaking', 'Writing', 'Reading', 'Listening'], goal: true, note: 'Mistakes I made…' },
-  { id: 'food',    name: 'Healthy food',   icon: '🥦', type: 'checks',  color: '#00b140', checks: ['Vegetables twice', 'Cooked at home', 'No sugary drinks'], goal: true },
+  { id: 'food',    name: 'Healthy food',   icon: '🥦', type: 'food',    color: '#00b140', parts: [['veg', '🥦 Vegetables'], ['fruit', '🍎 Fruits']], goal: true },
 ];
 const T = Object.fromEntries(TRACKERS.map(t => [t.id, t]));
-// kind 'days': days with something logged (food: days with all checks); kind 'minutes': total minutes
+const MIN_STEPS = [30, 60, 120, 180, 240];
+// kind 'days': days with something logged (food: days with vegetables and fruit); kind 'minutes': total minutes
 const DEFAULT_TARGETS = {
   workout: { kind: 'days', n: 3 }, timba: { kind: 'days', n: 2 }, mambo: { kind: 'days', n: 2 },
   french: { kind: 'minutes', n: 150 }, spanish: { kind: 'minutes', n: 120 }, food: { kind: 'days', n: 5 },
 };
 const LISTS = {
-  timba:      { name: 'Timba moves', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
-  mambo:      { name: 'Mambo moves', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
+  timba:      { name: 'Salsa moves', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
+  mambo:      { name: 'Moves from classes', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
   milestones: { name: 'Milestones',  steps: ['To do', 'Working on it', 'Done'],    colors: ['#6b7180', '#ff8c00', '#00b140'] },
 };
 const SLEEP_COLORS = ['#e6194b', '#ff8c00', '#ffd400', '#7ed957', '#00b140'];
@@ -114,10 +116,18 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // ---------- storage ----------
 const KEY = 'lifegoals.v1';
 function blank() { return { version: 1, days: {}, targets: structuredClone(DEFAULT_TARGETS), lists: { timba: [], mambo: [], milestones: [] }, lastBackup: null }; }
+// food used to be a list of ticked checks, the first of which was "Vegetables twice"
+function migrate(days) {
+  for (const [k, v] of Object.entries(days)) if (Array.isArray(v.food)) {
+    if (v.food.includes(0)) v.food = { veg: 2 }; else delete v.food;
+    if (!Object.keys(v).length) delete days[k];
+  }
+  return days;
+}
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && d.days) return { ...blank(), ...d, targets: { ...DEFAULT_TARGETS, ...d.targets }, lists: { ...blank().lists, ...d.lists } };
+    if (d && d.days) return { ...blank(), ...d, days: migrate(d.days), targets: { ...DEFAULT_TARGETS, ...d.targets }, lists: { ...blank().lists, ...d.lists } };
   } catch (e) { /* no storage or bad data: start empty */ }
   return blank();
 }
@@ -151,21 +161,25 @@ function done(k, id) {
   const v = entry(k, id), t = T[id];
   if (v === undefined) return false;
   if (t.type === 'minutes') return (v.min || 0) > 0;
-  if (t.type === 'checks') return (v || []).length === t.checks.length;
+  if (t.type === 'food') return v.veg > 0 && v.fruit > 0;
   return true;
 }
 function minutes(k, id) { const v = entry(k, id); return v ? (v.min || 0) : 0; }
+// food is { veg, fruit }, each 0 (none), 1 (once) or 2 (twice); a part that is missing is not logged
+const foodScore = v => v ? (v.veg || 0) + (v.fruit || 0) : 0;  // 0 to 4
+const NO_FOOD = '#e6194b';  // logged, but no vegetables or fruit
+const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
 function cellColor(k, id) {
   const v = entry(k, id), t = T[id];
   if (v === undefined) return null;
   if (t.type === 'scale') return SLEEP_COLORS[v - 1];
   if (t.type === 'count') return v === 0 ? '#9be7b0' : shade(t.color, Math.min(1, 0.35 + v * 0.3));
-  if (t.type === 'minutes') return v.min > 0 ? shade(t.color, Math.min(1, 0.35 + v.min / 90)) : null;
-  if (t.type === 'checks') return v.length ? shade(t.color, 0.25 + 0.75 * v.length / t.checks.length) : null;
+  if (t.type === 'minutes') return v.min > 0 ? shade(t.color, Math.min(1, 0.35 + v.min / 180)) : null;
+  if (t.type === 'food') return foodScore(v) ? shade(t.color, 0.25 + 0.75 * foodScore(v) / 4) : NO_FOOD;
 }
 function overallColor(k) {
   const goals = TRACKERS.filter(t => t.goal);
-  const n = goals.filter(t => t.type === 'checks' ? (entry(k, t.id) || []).length >= 2 : done(k, t.id)).length;
+  const n = goals.filter(t => t.type === 'food' ? foodScore(entry(k, t.id)) >= 2 : done(k, t.id)).length;
   return n ? shade('#0066ff', Math.min(1, 0.05 + n * 0.25)) : null;
 }
 function shade(hex, a) { // hex colour at opacity a, as rgba
@@ -219,15 +233,15 @@ function trackerCard(t) {
     body = `<div class="chips">${t.quick.map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${t.color}" data-act="set" data-id="${t.id}" data-v="${n}">${n === 0.5 ? '½' : n === 1.5 ? '1½' : n}</button>`).join('')}</div>`;
   } else if (t.type === 'minutes') {
     const m = v ? v.min || 0 : 0, tags = v ? v.tags || [] : [];
-    sub = m ? m + ' min' : '';
-    body = `<div class="chips">${[15, 30, 45, 60, 90].map(n => `<button class="chip ${m === n ? 'on' : ''}" style="--c:${t.color}" data-act="min" data-id="${t.id}" data-v="${n}">${n}′</button>`).join('')}</div>
+    sub = m ? hm(m) : '';
+    body = `<div class="chips">${MIN_STEPS.map(n => `<button class="chip ${m === n ? 'on' : ''}" style="--c:${t.color}" data-act="min" data-id="${t.id}" data-v="${n}">${n < 60 ? n + '′' : n / 60 + ' h'}</button>`).join('')}</div>
       <div class="row"><input type="number" min="0" step="5" inputmode="numeric" value="${m || ''}" placeholder="min" data-act="mininput" data-id="${t.id}"><span class="muted">minutes</span></div>
-      ${m ? `<div class="chips" style="margin-top:8px">${t.tags.map(g => `<button class="chip ${tags.includes(g) ? 'on' : ''}" style="--c:${t.color}" data-act="tag" data-id="${t.id}" data-v="${g}">${g}</button>`).join('')}</div>
+      ${m ? `<div class="chips" style="margin-top:${t.tags.length ? 8 : 0}px">${t.tags.map(g => `<button class="chip ${tags.includes(g) ? 'on' : ''}" style="--c:${t.color}" data-act="tag" data-id="${t.id}" data-v="${g}">${g}</button>`).join('')}</div>
       <div class="row"><textarea placeholder="${esc(t.note || 'Note')}" data-act="note" data-id="${t.id}">${esc(v.note || '')}</textarea></div>` : ''}`;
-  } else if (t.type === 'checks') {
-    const on = v || [];
-    sub = on.length + ' / ' + t.checks.length;
-    body = `<div class="chips">${t.checks.map((c, i) => `<button class="chip ${on.includes(i) ? 'on' : ''}" style="--c:${t.color}" data-act="check" data-id="${t.id}" data-v="${i}">${c}</button>`).join('')}</div>`;
+  } else if (t.type === 'food') {
+    sub = done(day, t.id) ? 'vegetables and fruit ✅' : v ? 'logged' : 'not logged';
+    body = t.parts.map(([key, label]) => `<div style="margin-top:6px"><div style="margin-bottom:4px">${label}</div>
+      <div class="chips">${[[0, 'None'], [1, 'Once'], [2, 'Twice']].map(([n, lab]) => `<button class="chip ${(v || {})[key] === n ? 'on' : ''}" style="--c:${n ? t.color : NO_FOOD}" data-act="food" data-id="${t.id}" data-part="${key}" data-v="${n}">${lab}</button>`).join('')}</div></div>`).join('');
   }
   return `<div class="card"><div class="card-head"><span class="dot" style="background:${t.color}"></span>${t.icon} ${t.name}<span class="sub">${sub}</span></div>${body}</div>`;
 }
@@ -305,8 +319,8 @@ function yearLegend() {
   const t = T[yearTracker];
   if (t.type === 'scale') return SLEEP_COLORS.map((c, i) => `<span><i style="background:${c}"></i>${t.labels[i]}</span>`).join('');
   if (t.type === 'count') return `<span><i style="background:#9be7b0"></i>none</span>` + [0.5, 1, 2].map(v => `<span><i style="background:${shade(t.color, Math.min(1, 0.35 + v * 0.3))}"></i>${v}</span>`).join('');
-  if (t.type === 'minutes') return [15, 45, 90].map(v => `<span><i style="background:${shade(t.color, Math.min(1, 0.35 + v / 90))}"></i>${v} min</span>`).join('');
-  return [1, 2, 3].map(v => `<span><i style="background:${shade(t.color, 0.25 + 0.75 * v / 3)}"></i>${v} / 3</span>`).join('');
+  if (t.type === 'minutes') return [30, 60, 120, 180].map(v => `<span><i style="background:${shade(t.color, Math.min(1, 0.35 + v / 180))}"></i>${hm(v)}</span>`).join('');
+  return `<span><i style="background:${NO_FOOD}"></i>0</span>` + [1, 2, 3, 4].map(v => `<span><i style="background:${shade(t.color, 0.25 + 0.75 * v / 4)}"></i>${v}</span>`).join('') + '<span>(vegetables + fruits, twice counts 2; empty: not logged)</span>';
 }
 function statsFor(keys) {
   const count = id => keys.filter(k => done(k, id)).length;
@@ -316,11 +330,11 @@ function statsFor(keys) {
   const pill = keys.filter(k => entry(k, 'pills') > 0).length;
   const stat = (b, lab) => `<div class="stat"><b>${b}</b><span class="muted">${lab}</span></div>`;
   return `<h2>In this period</h2><div class="stats">
-    ${stat(danced, `💃 days danced (timba ${count('timba')} · mambo ${count('mambo')})`)}
+    ${stat(danced, `💃 days danced (salsa ${count('timba')} · classes ${count('mambo')})`)}
     ${stat(count('workout'), '💪 days worked out')}
     ${stat(hours('french') + ' h', '🥐 French')}
     ${stat(hours('spanish') + ' h', '💬 Spanish')}
-    ${stat(count('food'), '🥦 days with all 3 food checks')}
+    ${stat(count('food'), '🥦 days with vegetables and fruit')}
     ${stat(sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–', '🌙 average sleep (1–5)')}
     ${stat(pill, '💊 nights with a pill')}
     ${stat(sleepSplit(keys), '🌙 sleep with pill / without')}
@@ -375,7 +389,7 @@ function viewSettings() {
   let h = `<h1>Weekly targets</h1><div class="card">`;
   for (const [id, tg] of Object.entries(db.targets))
     h += `<div class="row"><span style="flex:1">${T[id].icon} ${T[id].name}</span><input type="number" min="0" inputmode="numeric" value="${tg.n}" data-act="target" data-id="${id}"><span class="muted" style="width:52px">${tg.kind === 'minutes' ? 'min' : 'days'}</span></div>`;
-  h += `<p class="muted">Healthy food counts the days on which you ticked all 3 checks.</p></div>`;
+  h += `<p class="muted">Healthy food counts the days on which you ate both vegetables and fruit.</p></div>`;
   h += `<h1>Backup</h1><div class="card"><p class="muted">Your entries are stored only in this browser on this device. Download a backup now and then and put it in Dropbox; you can load it again here or on another device.</p>
     <div class="chips"><button class="btn" data-act="export">Download backup (.json)</button><button class="btn ghost" data-act="csv">Download table (.csv)</button>
     <label class="btn ghost">Load backup<input type="file" accept=".json,application/json" data-act="import" hidden></label></div>
@@ -391,13 +405,14 @@ function download(name, text, type) {
 function toCsv() {
   const cols = ['date', 'sleep', 'pills'];
   for (const t of TRACKERS.filter(t => t.type === 'minutes')) cols.push(t.id + '_min', t.id + '_tags', t.id + '_note');
-  cols.push('food_checks');
+  cols.push('vegetables', 'fruits');
   const q = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s;
   const lines = [cols.join(',')];
   for (const k of Object.keys(db.days).sort()) {
     const r = [k, entry(k, 'sleep') ?? '', entry(k, 'pills') ?? ''];
     for (const t of TRACKERS.filter(t => t.type === 'minutes')) { const v = entry(k, t.id) || {}; r.push(v.min ?? '', (v.tags || []).join(' '), q(v.note || '')); }
-    r.push((entry(k, 'food') || []).map(i => T.food.checks[i]).join(' + '));
+    const f = entry(k, 'food') || {};
+    r.push(f.veg ?? '', f.fruit ?? '');
     lines.push(r.join(','));
   }
   return lines.join('\n');
@@ -414,7 +429,11 @@ app.addEventListener('click', e => {
   else if (act === 'set') setEntry(day, id, entry(day, id) === +v ? undefined : +v);
   else if (act === 'min') { const cur = entry(day, id) || {}; setEntry(day, id, cur.min === +v ? undefined : { ...cur, min: +v }); }
   else if (act === 'tag') { const cur = entry(day, id); const tags = new Set(cur.tags || []); tags.has(v) ? tags.delete(v) : tags.add(v); setEntry(day, id, { ...cur, tags: [...tags] }); }
-  else if (act === 'check') { const s = new Set(entry(day, id) || []); s.has(+v) ? s.delete(+v) : s.add(+v); setEntry(day, id, s.size ? [...s].sort() : undefined); }
+  else if (act === 'food') {
+    const cur = { ...entry(day, id) }, part = b.dataset.part;
+    if (cur[part] === +v) delete cur[part]; else cur[part] = +v;  // tap the chosen one again to clear it
+    setEntry(day, id, Object.keys(cur).length ? cur : undefined);
+  }
   else if (act === 'month') { const d = new Date(monthSel.y, monthSel.m + +b.dataset.n, 1); monthSel = { y: d.getFullYear(), m: d.getMonth() }; }
   else if (act === 'year') yearSel += +b.dataset.n;
   else if (act === 'ytr') yearTracker = v;
@@ -437,7 +456,7 @@ app.addEventListener('change', e => {
       if (!d.days) throw new Error('not a backup');
       const mode = confirm(`Backup with ${Object.keys(d.days).length} days.\n\nOK = merge with what is here (the backup wins on days in both)\nCancel = do nothing`);
       if (!mode) return;
-      for (const [k, v] of Object.entries(d.days)) db.days[k] = { ...(db.days[k] || {}), ...v };
+      for (const [k, v] of Object.entries(migrate(d.days))) db.days[k] = { ...(db.days[k] || {}), ...v };
       for (const id of Object.keys(db.lists)) { const names = new Set(db.lists[id].map(x => x.name)); (d.lists?.[id] || []).forEach(x => names.has(x.name) || db.lists[id].push(x)); }
       if (d.targets) db.targets = { ...db.targets, ...d.targets };
       save(); render(); alert('Backup loaded.');
