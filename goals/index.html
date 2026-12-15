@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Goals</title>
+<meta name="theme-color" content="#0066ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f5f6fa; --card: #ffffff; --text: #15171c; --muted: #6b7180; --line: #e3e6ee;
+  --empty: #e9ecf2; --accent: #0066ff; --accent-text: #ffffff; --chip: #eef1f7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --card: #1a1d24; --text: #eef0f5; --muted: #9aa1b0; --line: #2a2f3a;
+    --empty: #262a33; --accent: #3d8bff; --chip: #262a33;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --card: #1a1d24; --text: #eef0f5; --muted: #9aa1b0; --line: #2a2f3a;
+  --empty: #262a33; --accent: #3d8bff; --chip: #262a33;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+main { max-width: 720px; margin: 0 auto; padding: 12px 16px; }
+h1 { font-size: 20px; margin: 4px 0 12px; }
+h2 { font-size: 16px; margin: 20px 0 8px; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+input, textarea, select { font: inherit; color: var(--text); background: var(--chip); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+textarea { width: 100%; min-height: 44px; resize: vertical; }
+.card { background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; }
+.card-head .sub { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 7px 13px; min-width: 44px; text-align: center; }
+.chip.on { background: var(--c, var(--accent)); color: #fff; font-weight: 600; }
+.row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.row input[type=number] { width: 90px; }
+.muted { color: var(--muted); font-size: 14px; }
+.datebar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.datebar .when { flex: 1; text-align: center; font-weight: 600; }
+.datebar button { background: var(--card); border-radius: 12px; padding: 8px 14px; font-size: 18px; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav button { flex: 1; background: none; padding: 8px 0 10px; font-size: 12px; color: var(--muted); }
+nav button span { display: block; font-size: 20px; }
+nav button.on { color: var(--accent); font-weight: 600; }
+.bar { height: 10px; background: var(--empty); border-radius: 6px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 6px; }
+.week-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.week-dots div { height: 22px; border-radius: 6px; background: var(--empty); font-size: 11px; display: grid; place-items: center; color: var(--muted); }
+.grid { display: grid; gap: 2px; min-width: 0; }
+.grid .num { overflow: visible; }
+.grid .cell { aspect-ratio: 1; border-radius: 2px; background: var(--empty); }
+.grid .cell.none { background: transparent; }
+.grid .cell.today { outline: 2px solid var(--text); outline-offset: -1px; }
+.grid .lab { font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; overflow: hidden; }
+.grid .num { font-size: 9px; color: var(--muted); text-align: center; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat { background: var(--card); border-radius: 14px; padding: 10px 12px; }
+.stat b { display: block; font-size: 22px; }
+.stat .muted { font-size: 13px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+.tabs .chip { white-space: nowrap; flex: none; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+.list-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.list-item:first-of-type { border-top: 0; }
+.list-item .name { flex: 1; }
+.status { border-radius: 999px; padding: 4px 10px; font-size: 13px; color: #fff; }
+.x { background: none; color: var(--muted); font-size: 18px; padding: 0 6px; }
+.btn { background: var(--accent); color: var(--accent-text); border-radius: 12px; padding: 10px 16px; font-weight: 600; }
+.btn.ghost { background: var(--chip); color: var(--text); }
+.warn { background: #fff3cd; color: #6b4e00; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+svg text { fill: var(--muted); font-size: 10px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+'use strict';
+
+// ---------- trackers and default weekly targets ----------
+const TRACKERS = [
+  { id: 'sleep',   name: 'Sleep',          icon: '🌙', type: 'scale',   color: '#7b2ff7', labels: ['Awful', 'Bad', 'OK', 'Good', 'Great'] },
+  { id: 'pills',   name: 'Sleeping pills', icon: '💊', type: 'count',   color: '#e6194b', quick: [0, 0.5, 1, 1.5, 2, 3] },
+  { id: 'workout', name: 'Workout',        icon: '💪', type: 'minutes', color: '#0066ff', tags: ['Strength', 'Cardio', 'Mobility'], goal: true },
+  { id: 'timba',   name: 'Timba',          icon: '💃', type: 'minutes', color: '#ff8c00', tags: ['Class', 'Social', 'Practice'], goal: true, dance: true },
+  { id: 'mambo',   name: 'Mambo',          icon: '🕺', type: 'minutes', color: '#ff1f8f', tags: ['Class', 'Social', 'Practice'], goal: true, dance: true },
+  { id: 'french',  name: 'French',         icon: '🥐', type: 'minutes', color: '#00a8e8', tags: ['App', 'Grammar', 'Listening', 'Speaking'], goal: true },
+  { id: 'spanish', name: 'Spanish',        icon: '💬', type: 'minutes', color: '#ffb800', tags: ['Speaking', 'Writing', 'Reading', 'Listening'], goal: true, note: 'Mistakes I made…' },
+  { id: 'food',    name: 'Healthy food',   icon: '🥦', type: 'checks',  color: '#00b140', checks: ['Vegetables twice', 'Cooked at home', 'No sugary drinks'], goal: true },
+];
+const T = Object.fromEntries(TRACKERS.map(t => [t.id, t]));
+// kind 'days': days with something logged (food: days with all checks); kind 'minutes': total minutes
+const DEFAULT_TARGETS = {
+  workout: { kind: 'days', n: 3 }, timba: { kind: 'days', n: 2 }, mambo: { kind: 'days', n: 2 },
+  french: { kind: 'minutes', n: 150 }, spanish: { kind: 'minutes', n: 120 }, food: { kind: 'days', n: 5 },
+};
+const LISTS = {
+  timba:      { name: 'Timba moves', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
+  mambo:      { name: 'Mambo moves', steps: ['Learning', 'Solid', 'Social-ready'], colors: ['#ff8c00', '#0066ff', '#00b140'] },
+  milestones: { name: 'Milestones',  steps: ['To do', 'Working on it', 'Done'],    colors: ['#6b7180', '#ff8c00', '#00b140'] },
+};
+const SLEEP_COLORS = ['#e6194b', '#ff8c00', '#ffd400', '#7ed957', '#00b140'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+// ---------- storage ----------
+const KEY = 'lifegoals.v1';
+function blank() { return { version: 1, days: {}, targets: structuredClone(DEFAULT_TARGETS), lists: { timba: [], mambo: [], milestones: [] }, lastBackup: null }; }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.days) return { ...blank(), ...d, targets: { ...DEFAULT_TARGETS, ...d.targets }, lists: { ...blank().lists, ...d.lists } };
+  } catch (e) { /* no storage or bad data: start empty */ }
+  return blank();
+}
+let db = load();
+let storageOk = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+// ---------- dates ----------
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const todayKey = () => keyOf(new Date());
+const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
+const nice = k => parseKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+// ---------- values ----------
+const entry = (k, id) => (db.days[k] || {})[id];
+function setEntry(k, id, v) {
+  db.days[k] = db.days[k] || {};
+  if (v === undefined) delete db.days[k][id]; else db.days[k][id] = v;
+  if (!Object.keys(db.days[k]).length) delete db.days[k];
+  save();
+}
+// did something for this tracker on that day?
+function done(k, id) {
+  const v = entry(k, id), t = T[id];
+  if (v === undefined) return false;
+  if (t.type === 'minutes') return (v.min || 0) > 0;
+  if (t.type === 'checks') return (v || []).length === t.checks.length;
+  return true;
+}
+function minutes(k, id) { const v = entry(k, id); return v ? (v.min || 0) : 0; }
+function cellColor(k, id) {
+  const v = entry(k, id), t = T[id];
+  if (v === undefined) return null;
+  if (t.type === 'scale') return SLEEP_COLORS[v - 1];
+  if (t.type === 'count') return v === 0 ? '#9be7b0' : shade(t.color, Math.min(1, 0.35 + v * 0.3));
+  if (t.type === 'minutes') return v.min > 0 ? shade(t.color, Math.min(1, 0.35 + v.min / 90)) : null;
+  if (t.type === 'checks') return v.length ? shade(t.color, 0.25 + 0.75 * v.length / t.checks.length) : null;
+}
+function overallColor(k) {
+  const goals = TRACKERS.filter(t => t.goal);
+  const n = goals.filter(t => t.type === 'checks' ? (entry(k, t.id) || []).length >= 2 : done(k, t.id)).length;
+  return n ? shade('#0066ff', Math.min(1, 0.05 + n * 0.25)) : null;
+}
+function shade(hex, a) { // hex colour at opacity a, as rgba
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(2)})`;
+}
+
+// ---------- state ----------
+let view = 'today', day = todayKey(), yearSel = new Date().getFullYear(), yearTracker = 'overall';
+let monthSel = { y: new Date().getFullYear(), m: new Date().getMonth() };
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const VIEWS = [['today', '✏️', 'Log'], ['week', '📅', 'Week'], ['month', '🗓️', 'Month'], ['year', '📊', 'Year'], ['lists', '⭐', 'Lists'], ['settings', '⚙️', 'More']];
+function renderNav() {
+  document.getElementById('nav').innerHTML = VIEWS.map(([id, ic, lab]) =>
+    `<button class="${view === id ? 'on' : ''}" data-view="${id}"><span>${ic}</span>${lab}</button>`).join('');
+}
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-view]'); if (!b) return;
+  view = b.dataset.view; render(); window.scrollTo(0, 0);
+});
+
+function render() {
+  renderNav();
+  const warn = !storageOk ? `<div class="warn">This browser does not let the app save data. Open it from a normal (not private) window.</div>` : backupWarning();
+  app.innerHTML = warn + ({ today: viewToday, week: viewWeek, month: viewMonth, year: viewYear, lists: viewLists, settings: viewSettings }[view])();
+}
+function backupWarning() {
+  if (!Object.keys(db.days).length) return '';
+  const since = db.lastBackup ? (Date.now() - new Date(db.lastBackup)) / 864e5 : Infinity;
+  return since > 14 ? `<div class="warn">Your data is only stored in this browser. <a href="#" data-act="go-settings">Make a backup</a> (last one: ${db.lastBackup ? db.lastBackup.slice(0, 10) : 'never'}).</div>` : '';
+}
+
+// ---------- Log ----------
+function viewToday() {
+  const isToday = day === todayKey();
+  let h = `<div class="datebar"><button data-act="day" data-n="-1">‹</button><div class="when">${isToday ? 'Today · ' : ''}${nice(day)}</div><button data-act="day" data-n="1">›</button></div>`;
+  if (!isToday) h += `<div style="text-align:center;margin:-6px 0 10px"><a href="#" data-act="today">Back to today</a></div>`;
+  for (const t of TRACKERS) h += trackerCard(t);
+  return h;
+}
+function trackerCard(t) {
+  const v = entry(day, t.id);
+  let body = '', sub = '';
+  if (t.type === 'scale') {
+    sub = 'last night' + (v ? ' · ' + t.labels[v - 1] : '');
+    body = `<div class="chips">${[1, 2, 3, 4, 5].map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${SLEEP_COLORS[n - 1]}" data-act="set" data-id="${t.id}" data-v="${n}">${n}</button>`).join('')}</div>`;
+  } else if (t.type === 'count') {
+    sub = 'last night';
+    body = `<div class="chips">${t.quick.map(n => `<button class="chip ${v === n ? 'on' : ''}" style="--c:${t.color}" data-act="set" data-id="${t.id}" data-v="${n}">${n === 0.5 ? '½' : n === 1.5 ? '1½' : n}</button>`).join('')}</div>`;
+  } else if (t.type === 'minutes') {
+    const m = v ? v.min || 0 : 0, tags = v ? v.tags || [] : [];
+    sub = m ? m + ' min' : '';
+    body = `<div class="chips">${[15, 30, 45, 60, 90].map(n => `<button class="chip ${m === n ? 'on' : ''}" style="--c:${t.color}" data-act="min" data-id="${t.id}" data-v="${n}">${n}′</button>`).join('')}</div>
+      <div class="row"><input type="number" min="0" step="5" inputmode="numeric" value="${m || ''}" placeholder="min" data-act="mininput" data-id="${t.id}"><span class="muted">minutes</span></div>
+      ${m ? `<div class="chips" style="margin-top:8px">${t.tags.map(g => `<button class="chip ${tags.includes(g) ? 'on' : ''}" style="--c:${t.color}" data-act="tag" data-id="${t.id}" data-v="${g}">${g}</button>`).join('')}</div>
+      <div class="row"><textarea placeholder="${esc(t.note || 'Note')}" data-act="note" data-id="${t.id}">${esc(v.note || '')}</textarea></div>` : ''}`;
+  } else if (t.type === 'checks') {
+    const on = v || [];
+    sub = on.length + ' / ' + t.checks.length;
+    body = `<div class="chips">${t.checks.map((c, i) => `<button class="chip ${on.includes(i) ? 'on' : ''}" style="--c:${t.color}" data-act="check" data-id="${t.id}" data-v="${i}">${c}</button>`).join('')}</div>`;
+  }
+  return `<div class="card"><div class="card-head"><span class="dot" style="background:${t.color}"></span>${t.icon} ${t.name}<span class="sub">${sub}</span></div>${body}</div>`;
+}
+
+// ---------- Week ----------
+function weekProgress(id, start) {
+  const tg = db.targets[id], keys = [...Array(7)].map((_, i) => keyOf(addDays(start, i)));
+  const got = tg.kind === 'minutes' ? keys.reduce((s, k) => s + minutes(k, id), 0) : keys.filter(k => done(k, id)).length;
+  return { got, n: tg.n, keys, unit: tg.kind === 'minutes' ? 'min' : 'days' };
+}
+function viewWeek() {
+  const start = monday(parseKey(day)), end = addDays(start, 6);
+  let h = `<div class="datebar"><button data-act="day" data-n="-7">‹</button><div class="when">Week of ${nice(keyOf(start))}</div><button data-act="day" data-n="7">›</button></div>`;
+  for (const t of TRACKERS.filter(t => t.goal)) {
+    const p = weekProgress(t.id, start), pct = Math.min(100, 100 * p.got / p.n);
+    h += `<div class="card"><div class="card-head"><span class="dot" style="background:${t.color}"></span>${t.icon} ${t.name}<span class="sub">${p.got} / ${p.n} ${p.unit}${p.got >= p.n ? ' ✅' : ''}</span></div>
+      <div class="bar"><div style="width:${pct}%;background:${t.color}"></div></div>
+      <div class="week-dots">${p.keys.map((k, i) => `<div style="${cellColor(k, t.id) ? `background:${cellColor(k, t.id)};color:#fff` : ''}">${WEEKDAYS[i]}</div>`).join('')}</div></div>`;
+  }
+  const keys = [...Array(7)].map((_, i) => keyOf(addDays(start, i)));
+  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v), pills = keys.map(k => entry(k, 'pills')).filter(v => v !== undefined);
+  h += `<div class="stats"><div class="stat"><b>${sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–'}</b><span class="muted">🌙 average sleep (1–5)</span></div>
+    <div class="stat"><b>${pills.filter(v => v > 0).length}</b><span class="muted">💊 nights with a pill</span></div></div>`;
+  return h;
+}
+
+// ---------- Month: one row per tracker ----------
+function viewMonth() {
+  const { y, m } = monthSel, n = daysIn(y, m), tk = todayKey();
+  let h = `<div class="datebar"><button data-act="month" data-n="-1">‹</button><div class="when">${MONTHS[m]} ${y}</div><button data-act="month" data-n="1">›</button></div>`;
+  h += `<div class="card"><div class="grid" style="grid-template-columns: 26px repeat(${n}, minmax(0, 1fr))">`;
+  h += `<div></div>` + [...Array(n)].map((_, i) => `<div class="num">${(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</div>`).join('');
+  const rows = [['overall', '⭐'], ...TRACKERS.map(t => [t.id, t.icon])];
+  for (const [id, icon] of rows) {
+    h += `<div class="lab" title="${id}">${icon}</div>`;
+    for (let d = 1; d <= n; d++) {
+      const k = `${y}-${pad(m + 1)}-${pad(d)}`, c = id === 'overall' ? overallColor(k) : cellColor(k, id);
+      h += `<div class="cell ${k === tk ? 'today' : ''}" data-act="open" data-k="${k}" ${c ? `style="background:${c}"` : ''}></div>`;
+    }
+  }
+  h += `</div><div class="legend">${legendItems()}</div></div>`;
+  // counts this month
+  const keys = [...Array(n)].map((_, i) => `${y}-${pad(m + 1)}-${pad(i + 1)}`);
+  h += statsFor(keys);
+  return h;
+}
+function legendItems() {
+  return `<span>⭐ overall</span>` + TRACKERS.map(t => `<span>${t.icon} ${t.name}</span>`).join('') +
+    `<span>🌙 ${SLEEP_COLORS.map(c => `<i style="background:${c}"></i>`).join('')} 1→5</span>`;
+}
+
+// ---------- Year: 12 x 31 grid for one tracker ----------
+function viewYear() {
+  const y = yearSel, tk = todayKey();
+  let h = `<div class="datebar"><button data-act="year" data-n="-1">‹</button><div class="when">${y}</div><button data-act="year" data-n="1">›</button></div>`;
+  h += `<div class="tabs">${[['overall', '⭐ Overall'], ...TRACKERS.map(t => [t.id, t.icon + ' ' + t.name])].map(([id, lab]) =>
+    `<button class="chip ${yearTracker === id ? 'on' : ''}" data-act="ytr" data-v="${id}">${lab}</button>`).join('')}</div>`;
+  h += `<div class="card"><div class="grid" style="grid-template-columns: 26px repeat(31, minmax(0, 1fr))">`;
+  h += `<div></div>` + [...Array(31)].map((_, i) => `<div class="num">${(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</div>`).join('');
+  for (let m = 0; m < 12; m++) {
+    h += `<div class="lab">${MONTHS[m]}</div>`;
+    for (let d = 1; d <= 31; d++) {
+      if (d > daysIn(y, m)) { h += `<div class="cell none"></div>`; continue; }
+      const k = `${y}-${pad(m + 1)}-${pad(d)}`, c = yearTracker === 'overall' ? overallColor(k) : cellColor(k, yearTracker);
+      h += `<div class="cell ${k === tk ? 'today' : ''}" data-act="open" data-k="${k}" ${c ? `style="background:${c}"` : ''}></div>`;
+    }
+  }
+  h += `</div><div class="legend">${yearLegend()}</div></div>`;
+  const keys = []; for (let m = 0; m < 12; m++) for (let d = 1; d <= daysIn(y, m); d++) keys.push(`${y}-${pad(m + 1)}-${pad(d)}`);
+  h += statsFor(keys) + sleepChart(y);
+  return h;
+}
+function yearLegend() {
+  if (yearTracker === 'overall') return `Number of goals worked on that day: ${[1, 2, 3, 4].map(n => `<i style="background:${shade('#0066ff', Math.min(1, 0.05 + n * 0.25))}"></i>${n}${n === 4 ? '+' : ''}`).join(' ')}`;
+  const t = T[yearTracker];
+  if (t.type === 'scale') return SLEEP_COLORS.map((c, i) => `<span><i style="background:${c}"></i>${t.labels[i]}</span>`).join('');
+  if (t.type === 'count') return `<span><i style="background:#9be7b0"></i>none</span>` + [0.5, 1, 2].map(v => `<span><i style="background:${shade(t.color, Math.min(1, 0.35 + v * 0.3))}"></i>${v}</span>`).join('');
+  if (t.type === 'minutes') return [15, 45, 90].map(v => `<span><i style="background:${shade(t.color, Math.min(1, 0.35 + v / 90))}"></i>${v} min</span>`).join('');
+  return [1, 2, 3].map(v => `<span><i style="background:${shade(t.color, 0.25 + 0.75 * v / 3)}"></i>${v} / 3</span>`).join('');
+}
+function statsFor(keys) {
+  const count = id => keys.filter(k => done(k, id)).length;
+  const danced = keys.filter(k => done(k, 'timba') || done(k, 'mambo')).length;
+  const hours = id => (keys.reduce((s, k) => s + minutes(k, id), 0) / 60).toFixed(1);
+  const sl = keys.map(k => entry(k, 'sleep')).filter(v => v);
+  const pill = keys.filter(k => entry(k, 'pills') > 0).length;
+  const stat = (b, lab) => `<div class="stat"><b>${b}</b><span class="muted">${lab}</span></div>`;
+  return `<h2>In this period</h2><div class="stats">
+    ${stat(danced, `💃 days danced (timba ${count('timba')} · mambo ${count('mambo')})`)}
+    ${stat(count('workout'), '💪 days worked out')}
+    ${stat(hours('french') + ' h', '🥐 French')}
+    ${stat(hours('spanish') + ' h', '💬 Spanish')}
+    ${stat(count('food'), '🥦 days with all 3 food checks')}
+    ${stat(sl.length ? (sl.reduce((a, b) => a + b) / sl.length).toFixed(1) : '–', '🌙 average sleep (1–5)')}
+    ${stat(pill, '💊 nights with a pill')}
+    ${stat(sleepSplit(keys), '🌙 sleep with pill / without')}
+  </div>`;
+}
+function sleepSplit(keys) {
+  const w = [], wo = [];
+  for (const k of keys) { const s = entry(k, 'sleep'), p = entry(k, 'pills'); if (s && p !== undefined) (p > 0 ? w : wo).push(s); }
+  const avg = a => a.length ? (a.reduce((x, y) => x + y) / a.length).toFixed(1) : '–';
+  return `${avg(w)} / ${avg(wo)}`;
+}
+// bars: nights with a pill per month; line: average sleep per month
+function sleepChart(y) {
+  const W = 340, H = 150, L = 24, R = 24, B = 18, Tp = 10, cw = (W - L - R) / 12;
+  const months = [...Array(12)].map((_, m) => {
+    const ks = [...Array(daysIn(y, m))].map((_, d) => `${y}-${pad(m + 1)}-${pad(d + 1)}`);
+    const sl = ks.map(k => entry(k, 'sleep')).filter(v => v);
+    return { pills: ks.filter(k => entry(k, 'pills') > 0).length, sleep: sl.length ? sl.reduce((a, b) => a + b) / sl.length : null };
+  });
+  const yP = v => H - B - (H - B - Tp) * v / 31, yS = v => H - B - (H - B - Tp) * (v - 1) / 4;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sleep and pills per month">`;
+  s += `<text x="0" y="${yP(31) + 4}">31</text><text x="0" y="${H - B}">0</text><text x="${W - 14}" y="${yS(5) + 4}">5</text><text x="${W - 14}" y="${yS(1)}">1</text>`;
+  months.forEach((o, m) => {
+    const x = L + m * cw;
+    if (o.pills) s += `<rect x="${x + cw * 0.2}" y="${yP(o.pills)}" width="${cw * 0.6}" height="${H - B - yP(o.pills)}" rx="2" fill="#e6194b" opacity=".8"/>`;
+    s += `<text x="${x + cw / 2}" y="${H - 4}" text-anchor="middle">${MONTHS[m][0]}</text>`;
+  });
+  const pts = months.map((o, m) => o.sleep ? `${L + m * cw + cw / 2},${yS(o.sleep)}` : null);
+  let seg = []; const segs = [];
+  pts.forEach(p => { if (p) seg.push(p); else if (seg.length) { segs.push(seg); seg = []; } }); if (seg.length) segs.push(seg);
+  segs.forEach(sg => { s += `<polyline points="${sg.join(' ')}" fill="none" stroke="#7b2ff7" stroke-width="2.5"/>`; sg.forEach(p => { const [cx, cy] = p.split(','); s += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#7b2ff7"/>`; }); });
+  s += `</svg>`;
+  return `<h2>Sleep and pills per month</h2><div class="card">${s}<div class="legend"><span><i style="background:#e6194b"></i>nights with a pill (left)</span><span><i style="background:#7b2ff7"></i>average sleep 1–5 (right)</span></div></div>`;
+}
+
+// ---------- Lists ----------
+function viewLists() {
+  let h = '';
+  for (const [id, L] of Object.entries(LISTS)) {
+    const items = db.lists[id];
+    h += `<h2>${L.name}</h2><div class="card">`;
+    h += items.length ? items.map((it, i) => `<div class="list-item"><span class="name">${esc(it.name)}${it.done ? `<br><span class="muted">${it.done}</span>` : ''}</span>
+      <button class="status" style="background:${L.colors[it.s]}" data-act="cycle" data-list="${id}" data-i="${i}">${L.steps[it.s]}</button>
+      <button class="x" data-act="del" data-list="${id}" data-i="${i}" aria-label="Delete">✕</button></div>`).join('') : `<div class="muted">Nothing yet.</div>`;
+    h += `<form class="row" data-list="${id}"><input name="n" placeholder="Add ${id === 'milestones' ? 'a milestone' : 'a move'}" style="flex:1"><button class="btn">Add</button></form></div>`;
+  }
+  return h;
+}
+
+// ---------- Settings ----------
+function viewSettings() {
+  let h = `<h1>Weekly targets</h1><div class="card">`;
+  for (const [id, tg] of Object.entries(db.targets))
+    h += `<div class="row"><span style="flex:1">${T[id].icon} ${T[id].name}</span><input type="number" min="0" inputmode="numeric" value="${tg.n}" data-act="target" data-id="${id}"><span class="muted" style="width:52px">${tg.kind === 'minutes' ? 'min' : 'days'}</span></div>`;
+  h += `<p class="muted">Healthy food counts the days on which you ticked all 3 checks.</p></div>`;
+  h += `<h1>Backup</h1><div class="card"><p class="muted">Your entries are stored only in this browser on this device. Download a backup now and then and put it in Dropbox; you can load it again here or on another device.</p>
+    <div class="chips"><button class="btn" data-act="export">Download backup (.json)</button><button class="btn ghost" data-act="csv">Download table (.csv)</button>
+    <label class="btn ghost">Load backup<input type="file" accept=".json,application/json" data-act="import" hidden></label></div>
+    <p class="muted">Last backup: ${db.lastBackup ? db.lastBackup.slice(0, 16).replace('T', ' ') : 'never'} · ${Object.keys(db.days).length} days logged</p></div>`;
+  return h;
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function toCsv() {
+  const cols = ['date', 'sleep', 'pills'];
+  for (const t of TRACKERS.filter(t => t.type === 'minutes')) cols.push(t.id + '_min', t.id + '_tags', t.id + '_note');
+  cols.push('food_checks');
+  const q = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s;
+  const lines = [cols.join(',')];
+  for (const k of Object.keys(db.days).sort()) {
+    const r = [k, entry(k, 'sleep') ?? '', entry(k, 'pills') ?? ''];
+    for (const t of TRACKERS.filter(t => t.type === 'minutes')) { const v = entry(k, t.id) || {}; r.push(v.min ?? '', (v.tags || []).join(' '), q(v.note || '')); }
+    r.push((entry(k, 'food') || []).map(i => T.food.checks[i]).join(' + '));
+    lines.push(r.join(','));
+  }
+  return lines.join('\n');
+}
+
+// ---------- events ----------
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'TEXTAREA') return;
+  const { act, id } = b.dataset, v = b.dataset.v;
+  if (b.tagName === 'A') e.preventDefault();
+  if (act === 'day') day = keyOf(addDays(parseKey(day), +b.dataset.n));
+  else if (act === 'today') day = todayKey();
+  else if (act === 'go-settings') view = 'settings';
+  else if (act === 'set') setEntry(day, id, entry(day, id) === +v ? undefined : +v);
+  else if (act === 'min') { const cur = entry(day, id) || {}; setEntry(day, id, cur.min === +v ? undefined : { ...cur, min: +v }); }
+  else if (act === 'tag') { const cur = entry(day, id); const tags = new Set(cur.tags || []); tags.has(v) ? tags.delete(v) : tags.add(v); setEntry(day, id, { ...cur, tags: [...tags] }); }
+  else if (act === 'check') { const s = new Set(entry(day, id) || []); s.has(+v) ? s.delete(+v) : s.add(+v); setEntry(day, id, s.size ? [...s].sort() : undefined); }
+  else if (act === 'month') { const d = new Date(monthSel.y, monthSel.m + +b.dataset.n, 1); monthSel = { y: d.getFullYear(), m: d.getMonth() }; }
+  else if (act === 'year') yearSel += +b.dataset.n;
+  else if (act === 'ytr') yearTracker = v;
+  else if (act === 'open') { day = b.dataset.k; view = 'today'; window.scrollTo(0, 0); }
+  else if (act === 'cycle') { const it = db.lists[b.dataset.list][+b.dataset.i]; it.s = (it.s + 1) % 3; it.done = it.s === 2 ? todayKey() : null; save(); }
+  else if (act === 'del') { if (!confirm('Delete this item?')) return; db.lists[b.dataset.list].splice(+b.dataset.i, 1); save(); }
+  else if (act === 'export') { db.lastBackup = new Date().toISOString(); save(); download(`life-goals-backup-${todayKey()}.json`, JSON.stringify(db, null, 1), 'application/json'); }
+  else if (act === 'csv') download(`life-goals-${todayKey()}.csv`, toCsv(), 'text/csv');
+  else return;
+  render();
+});
+app.addEventListener('change', e => {
+  const el = e.target, { act, id } = el.dataset;
+  if (act === 'mininput') { const n = Math.max(0, Math.round(+el.value || 0)); const cur = entry(day, id) || {}; setEntry(day, id, n ? { ...cur, min: n } : undefined); render(); }
+  else if (act === 'note') { const cur = entry(day, id); if (cur) setEntry(day, id, { ...cur, note: el.value }); }
+  else if (act === 'target') { db.targets[id].n = Math.max(0, +el.value || 0); save(); }
+  else if (act === 'import' && el.files[0]) {
+    el.files[0].text().then(txt => {
+      const d = JSON.parse(txt);
+      if (!d.days) throw new Error('not a backup');
+      const mode = confirm(`Backup with ${Object.keys(d.days).length} days.\n\nOK = merge with what is here (the backup wins on days in both)\nCancel = do nothing`);
+      if (!mode) return;
+      for (const [k, v] of Object.entries(d.days)) db.days[k] = { ...(db.days[k] || {}), ...v };
+      for (const id of Object.keys(db.lists)) { const names = new Set(db.lists[id].map(x => x.name)); (d.lists?.[id] || []).forEach(x => names.has(x.name) || db.lists[id].push(x)); }
+      if (d.targets) db.targets = { ...db.targets, ...d.targets };
+      save(); render(); alert('Backup loaded.');
+    }).catch(err => alert('Could not read this file: ' + err.message));
+  }
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, name = f.n.value.trim(); if (!name) return;
+  db.lists[f.dataset.list].push({ name, s: 0, done: null }); save(); render();
+});
+
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

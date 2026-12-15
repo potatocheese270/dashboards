@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboards</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1f2a44;--muted:#6b7280}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2d;--ink:#e8ecf4;--muted:#9aa4b8}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 16px}
+a.tile{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;color:inherit;text-decoration:none;font-weight:600;box-shadow:0 1px 2px #0001;border-left:5px solid var(--c)}
+a.tile span{color:var(--muted);font-weight:400;font-size:14px;margin-left:auto}
+button{font:inherit;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0;margin-top:14px}
+</style>
+</head>
+<body><main><h1>Dashboards</h1>
+<a class="tile" style="--c:#0066ff" href="finances/Money%20Dashboard.html">Money<span>wealth, income, expenses</span></a>
+<a class="tile" style="--c:#00b140" href="finances/Budget%20Dashboard.html">Budget<span>ideal month, saving</span></a>
+<a class="tile" style="--c:#7c3aed" href="finances/Investments%20Dashboard.html">Investments<span>portfolio</span></a>
+<a class="tile" style="--c:#ff8c00" href="finances/Purchases%20Dashboard.html">Purchases<span>what I bought</span></a>
+<a class="tile" style="--c:#ff1f8f" href="finances/Salsa%20Dashboard.html">Salsa<span>teaching, festivals</span></a>
+<a class="tile" style="--c:#00a8e8" href="finances/Trips%20Dashboard.html">Trips<span>costs per trip</span></a>
+<a class="tile" style="--c:#e6194b" href="calendar/Holiday%20Dashboard.html">Holidays<span>days off, trips</span></a>
+<a class="tile" style="--c:#ffb800" href="goals/">Life goals<span>log today (no password)</span></a>
+<button id="forget">Forget the password on this device</button>
+</main>
+<script>
+document.getElementById('forget').onclick = () => {
+  try { for (const s of [localStorage, sessionStorage]) Object.keys(s).filter(k => k.startsWith('dashboards-key-')).forEach(k => s.removeItem(k)); } catch (e) {}
+  alert('Forgotten: the dashboards will ask for the password again.');
+};
+</script>
+</body>
+</html>
